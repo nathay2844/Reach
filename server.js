@@ -73,12 +73,14 @@ app.get("/", (_req, res) => {
   res.type("html").send(page(null, null));
 });
 
+const HOST_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62})?$/;
+
 app.post("/", (req, res) => {
   const host = String(req.body.host || "").trim();
-  if (!host) {
-    return res.status(400).type("html").send(page("Host is required.", null));
+  if (!host || host.length > 253 || !HOST_RE.test(host)) {
+    return res.status(400).type("html").send(page("Enter a valid hostname or IP.", null));
   }
-  exec(`ping -c 1 -W 2 ${host}`, { timeout: 4000 }, (err, stdout, stderr) => {
+  execFile("ping", ["-c", "1", "-W", "2", host], { timeout: 4000 }, (err, stdout, stderr) => {
     const detail = (stdout || stderr || (err && err.message) || "no reply").slice(0, 800);
     const status = err ? "down" : "up";
     res.type("html").send(page(null, { host, status, detail }));
